@@ -1,0 +1,4 @@
+node_modules/
+dist/
+rea_artifacts/
+.DS_Store
