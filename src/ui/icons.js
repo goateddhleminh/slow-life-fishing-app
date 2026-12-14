@@ -235,6 +235,7 @@ export function bindTouchPads() {
 
     const isReady = phase === 'ready';
     const isAiming = isReady || phase === 'charge';
+    const isWaiting = phase === 'wait';
     const isReeling = phase === 'fight' || phase === 'bite';
 
     stick.hidden = sitting || !isReady;
@@ -242,12 +243,12 @@ export function bindTouchPads() {
     interact.hidden = !interactLabel || !isReady;
     interact.querySelector('span').textContent = interactLabel ?? '';
     interact.classList.toggle('alone', !canFish);
-    primary.hidden = !((canFish && isAiming) || isReeling);
+    primary.hidden = !((canFish && isAiming) || isWaiting || isReeling);
     primary.classList.toggle('reel', isReeling);
     primary.classList.toggle('bite', phase === 'bite');
-    primary.querySelector('span').textContent = isReeling ? 'Kéo' : 'Quăng';
-    primary.ariaLabel = isReeling ? 'Kéo cá' : 'Quăng cần';
-    cancel.hidden = !(isReeling || phase === 'wait');
+    primary.querySelector('span').textContent = isReeling ? 'Kéo' : isWaiting ? 'Lắc' : 'Quăng';
+    primary.ariaLabel = isReeling ? 'Kéo cá' : isWaiting ? 'Lắc cần' : 'Quăng cần';
+    cancel.hidden = !(isReeling || isWaiting);
     cancel.querySelector('span').textContent = phase === 'charge' || isReeling ? 'Hủy' : 'Thu dây';
   };
 }

@@ -2164,3 +2164,266 @@ img.unknown {
         font-size: 12px
     }
 }
+
+
+/* --- 3-Stage Fisch-Style Fishing Mechanic --- */
+
+.shake-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2
+}
+
+.shake-btn {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    height: auto;
+    padding: 10px 22px;
+    border-radius: 16px;
+    flex-direction: column;
+    gap: 1px;
+    background: linear-gradient(180deg, #2d7be8f0, #1956b8f0);
+    color: #fff;
+    border: 2px solid #d9ecff;
+    box-shadow: 0 8px 28px #08182e7a, inset 0 1px 0 #ffffff66;
+    text-shadow: 0 2px 6px #071b3d99;
+    letter-spacing: .08em;
+    transition: transform .12s, background .15s
+}
+
+.shake-btn span {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.05
+}
+
+.shake-btn small {
+    margin: 0;
+    font-size: 10px;
+    letter-spacing: .12em;
+    color: #dbeeff
+}
+
+.shake-btn:hover:enabled {
+    background: linear-gradient(180deg, #3c8cf8f5, #1e62cef5);
+    transform: translate(-50%, -50%) scale(1.06)
+}
+
+.shake-btn:active {
+    transform: translate(-50%, -50%) scale(.94)
+}
+
+.shake-btn.pop {
+    animation: shakePop .2s cubic-bezier(.22, 1.35, .36, 1)
+}
+
+@keyframes shakePop {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.62)
+    }
+    100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1)
+    }
+}
+
+.sparkle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    pointer-events: none;
+    background: currentColor;
+    clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+    filter: drop-shadow(0 0 6px currentColor);
+    animation: sparkleBurst .48s ease-out forwards
+}
+
+@keyframes sparkleBurst {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1.15) rotate(0deg)
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(.2) rotate(90deg)
+    }
+}
+
+.cast-feedback {
+    position: absolute;
+    left: 50%;
+    bottom: 22%;
+    transform: translate(-50%, 10px) scale(.85);
+    opacity: 0;
+    pointer-events: none;
+    font: 700 22px Be Vietnam Pro, sans-serif;
+    letter-spacing: .16em;
+    color: #93f7b0;
+    text-shadow: 0 2px 14px #0b311d, 0 0 16px #59e88788;
+    transition: opacity .22s, transform .26s cubic-bezier(.22, 1.35, .36, 1)
+}
+
+.cast-feedback.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1)
+}
+
+.prompt.perfect-text {
+    border-color: #7df2a4c0;
+    color: #b7ffcb
+}
+
+/* Stage 1: Cast timing bar (Yellow -> Green -> Yellow -> Red) */
+.cast-bar {
+    position: relative;
+    width: min(84vw, 350px);
+    height: 18px;
+    border-radius: 10px;
+    border: 2px solid #f7eed6cc;
+    box-shadow: 0 6px 22px #07191599, inset 0 2px 4px #0004;
+    background: linear-gradient(
+        90deg,
+        #f2c94c 0%,
+        #f2c94c 15%,
+        #39d977 16%,
+        #39d977 34%,
+        #f2c94c 35%,
+        #f2c94c 50%,
+        #e0483a 52%,
+        #c72f25 100%
+    );
+    overflow: visible
+}
+
+.cast-sweet {
+    position: absolute;
+    left: 16%;
+    width: 18%;
+    top: -1px;
+    bottom: -1px;
+    border-left: 1.5px solid #eafff0cc;
+    border-right: 1.5px solid #eafff0cc;
+    box-shadow: 0 0 12px #39d97788;
+    pointer-events: none
+}
+
+.cast-cursor {
+    position: absolute;
+    top: -6px;
+    width: 7px;
+    height: 26px;
+    margin-left: -3.5px;
+    background: #fffdf6;
+    border: 1.5px solid #10241d;
+    border-radius: 4px;
+    box-shadow: 0 0 10px #ffffffcc;
+    transition: background .08s, box-shadow .08s
+}
+
+.cast-cursor.on-green {
+    background: #c7ffd9;
+    box-shadow: 0 0 14px #4ff58e, 0 0 4px #fff
+}
+
+/* Stage 3: Catch-bar vs Wriggling Fish + Green Progress Meter */
+.reel-game {
+    display: grid;
+    gap: 8px;
+    width: min(86vw, 376px);
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: #0c1d28cc;
+    border: 1px solid #faf5df44;
+    box-shadow: 0 10px 30px #06131c99;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px)
+}
+
+.reel-track {
+    position: relative;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #10203a, #172d4e);
+    border: 1.5px solid #9dc3e855;
+    box-shadow: inset 0 2px 8px #050c18b3;
+    overflow: hidden
+}
+
+.catch-bar {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #f8f5eb99, #d9e6dc73);
+    border: 1.5px solid #fffbe8cc;
+    box-shadow: 0 0 10px #ffffff40;
+    transition: background .12s, border-color .12s, box-shadow .12s
+}
+
+.catch-bar.locked {
+    background: linear-gradient(180deg, #dcffe6bf, #7be8a38c);
+    border-color: #b4ffcb;
+    box-shadow: 0 0 14px #4ee68680
+}
+
+.fish-marker {
+    position: absolute;
+    top: 50%;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #ffe97d, #f5b427);
+    color: #261b05;
+    border: 1.5px solid #fff8cf;
+    box-shadow: 0 0 12px #ffcf4d99;
+    will-change: left, transform
+}
+
+.fish-marker svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2.2
+}
+
+.fish-marker.locked {
+    box-shadow: 0 0 16px #fff18f, 0 0 6px #65f598
+}
+
+.progress-track {
+    position: relative;
+    height: 11px;
+    border-radius: 99px;
+    background: #0a141fd9;
+    border: 1px solid #d5e8f844;
+    overflow: hidden
+}
+
+.progress-fill {
+    height: 100%;
+    width: 24%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #2ecf70, #6ef29b);
+    box-shadow: 0 0 10px #3ce07f88;
+    transition: background .15s
+}
+
+.progress-fill.low {
+    background: linear-gradient(90deg, #db4d3b, #f09448);
+    box-shadow: 0 0 10px #e8684388
+}
+
+.touch .reel-game,
+.touch .cast-bar {
+    width: min(56vw, 330px)
+}
+
+.touch .shake-btn {
+    padding: 12px 26px
+}

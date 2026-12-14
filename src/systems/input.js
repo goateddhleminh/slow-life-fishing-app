@@ -84,9 +84,12 @@ export class InputController {
       }
       if (e.code === 'KeyH') this.action('hud');
       if (e.code === 'KeyE') this.action('interact');
-      if (e.code === 'Space') this.action('jump');
+      if (e.code === 'Space') this.action('spaceDown');
     });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+      if (e.code === 'Space' && this.playing && !this.touch) this.action('spaceUp');
+    });
     window.addEventListener('blur', () => {
       this.reset();
       if (this.playing) this.action('pause');
@@ -159,6 +162,8 @@ export class InputController {
       this.drag(e);
     } else if (role === 'primary') {
       this.action('down');
+    } else if (role === 'shake') {
+      this.action('shake');
     } else if (role === 'jump') {
       this.action('jump');
     }
@@ -199,7 +204,7 @@ export class InputController {
       this.action(isUp ? 'up' : 'interrupt');
     } else if (state.role === 'scenic' && isUp && !state.dragged) {
       this.action('hud');
-    } else if (isUp && state.role !== 'jump' && state.role !== 'look' && !state.el.hidden) {
+    } else if (isUp && state.role !== 'jump' && state.role !== 'look' && state.role !== 'shake' && !state.el.hidden) {
       const rect = state.el.getBoundingClientRect();
       if (
         e.clientX >= rect.left - 10 &&

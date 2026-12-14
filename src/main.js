@@ -399,8 +399,8 @@ function renderScreen() {
         }${actionBtn('title', 'Về màn hình chính', ICONS.home)}</nav>
  <p>${
    input.touch
-     ? 'Kéo cần điều hướng để di chuyển. Vuốt bên phải để nhìn quanh.<br>Giữ Quăng rồi thả. Khi phao chìm, giữ Kéo và nhả để giảm lực.<br>Chạm màn hình để hiện lại các nút khi ngắm cảnh.'
-     : 'WASD di chuyển · Shift chạy · Space nhảy<br>E tương tác · Tab sổ cá · H ngắm cảnh<br>Giữ chuột trái để quăng, nhấn khi phao chìm.<br>Khi kéo cá, giữ và thả để duy trì độ căng.<br>Chuột phải thu dây hoặc hủy.'
+     ? 'Kéo cần điều hướng để di chuyển. Vuốt bên phải để nhìn quanh.<br>Giữ Quăng và thả đúng vùng xanh lá để đạt Perfect.<br>Nhấn Lắc cần để cá cắn nhanh hơn. Khi kéo cá, giữ Kéo để đưa khung sang phải, nhả để trượt sang trái sao cho khung luôn bám theo cá.<br>Chạm màn hình để hiện lại các nút khi ngắm cảnh.'
+     : 'WASD di chuyển · Shift chạy · Space nhảy / thao tác câu<br>E tương tác · Tab sổ cá · H ngắm cảnh<br>Giữ chuột trái rồi thả đúng vùng xanh lá để quăng Perfect.<br>Nhấn chuột trái / Space để Lắc cần gọi cá nhanh hơn.<br>Khi kéo cá, giữ chuột trái để đẩy khung sang phải, nhả để trượt trái bám theo cá tới khi đầy thanh xanh.<br>Chuột phải thu dây hoặc hủy.'
  }</p>`
       );
       break;
@@ -432,7 +432,7 @@ function renderScreen() {
       break;
     case 'play': {
       uiRoot.innerHTML =
-        '<div class="hud"><div class="clock"></div><div class="shortcuts"><kbd>Tab</kbd> Sổ cá　<kbd>H</kbd> Ngắm cảnh　<kbd>Esc</kbd> Tạm dừng</div><div class="reticle"></div><div class="hint"></div><div class="toast"></div>' +
+        '<div class="hud"><div class="clock"></div><div class="shortcuts"><kbd>Tab</kbd> Sổ cá　<kbd>H</kbd> Ngắm cảnh　<kbd>Esc</kbd> Tạm dừng</div><div class="reticle"></div><div class="shake-layer"></div><div class="cast-feedback"></div><div class="hint"></div><div class="toast"></div>' +
         TOUCH_PADS_HTML +
         '</div>';
       const sel = save.selected;
@@ -809,11 +809,34 @@ function handleAction(act) {
     case 'jump':
       if (!jumpHeight && !sitting && !boatState.aboard && fishing.phase === 'ready') jumpVel = 4.2;
       break;
+    case 'spaceDown':
+      if (fishing.phase === 'ready') {
+        if (!jumpHeight && !sitting && !boatState.aboard) jumpVel = 4.2;
+      } else if (fishing.phase === 'wait') {
+        fishing.shake();
+      } else if (fishing.phase === 'bite' || fishing.phase === 'fight') {
+        fishing.down(save.selected);
+      }
+      break;
+    case 'spaceUp':
+      if (fishing.phase === 'fight') fishing.held = false;
+      break;
+    case 'shake':
+      if (fishing.phase === 'wait') fishing.shake();
+      break;
     case 'interact':
       if (fishing.phase === 'ready') getInteraction()?.[1]();
       break;
     case 'down':
       if (mugState.held) return;
+      if (fishing.phase === 'wait') {
+        fishing.shake();
+        return;
+      }
+      if (fishing.phase === 'bite' || fishing.phase === 'fight') {
+        fishing.down(save.selected);
+        return;
+      }
       if (canFishHere()) {
         if (fishing.phase === 'ready') pitch = clamp(pitch, -0.47, -0.115);
         fishing.down(save.selected);
@@ -836,6 +859,30 @@ function handleAction(act) {
 
 window.addEventListener('pagehide', persistSession);
 
+function spawnSparkleBurst(xPct, yPct, color = '#fff7d6') {
+  const layer = uiRoot.querySelector('.shake-layer');
+  if (!layer) return;
+  for (let i = 0; i < 8; i++) {
+    const sp = document.createElement('span');
+    sp.className = 'sparkle';
+    const angle = (i * Math.PI * 2) / 8 + (Math.random() - 0.5) * 0.35;
+    const dist = 28 + Math.random() * 34;
+    sp.style.left = xPct + '%';
+    sp.style.top = yPct + '%';
+    sp.style.setProperty('--dx', (Math.cos(angle) * dist).toFixed(1) + 'px');
+    sp.style.setProperty('--dy', (Math.sin(angle) * dist).toFixed(1) + 'px');
+    sp.style.color = color;
+    layer.appendChild(sp);
+    setTimeout(() => sp.remove(), 520);
+  }
+}
+
+fishing.onShake = (pos) => {
+  playSfx('shake');
+  spawnSplash(0.36);
+  spawnSparkleBurst(pos.x, pos.y, '#fff8dc');
+};
+
 fishing.onChange = (phase, msg) => {
   if (msg) {
     showToast(
@@ -846,6 +893,10 @@ fishing.onChange = (phase, msg) => {
     pendingSerial = save.serial + 1;
     beginCast();
     playSfx('cast');
+    if (fishing.castGrade === 'perfect') {
+      playSfx('perfect');
+      spawnSparkleBurst(50, 74, '#8ff7b2');
+    }
   }
   if (phase === 'wait') {
     spawnSplash();
@@ -949,48 +1000,118 @@ function updateHUD() {
       if (canFishHere()) prompt += `${prompt ? '<em></em>' : ''}${iconHTML(ICONS.mouse)}Giữ chuột trái để quăng`;
       break;
     }
-    case 'charge':
-      prompt = `${validateCastTarget() ? 'Thả để quăng' : 'Ngoài vùng câu'} · ${f.aim.toFixed(1)} m`;
+    case 'charge': {
+      const z = f.castZone;
+      const zoneLabel = z === 'perfect' ? 'PERFECT!' : z === 'good' ? 'Tốt' : 'Nhẹ';
+      prompt = `${validateCastTarget() ? `Thả đúng vùng xanh (${zoneLabel})` : 'Ngoài vùng câu'} · ${f.aim.toFixed(1)} m`;
       break;
+    }
     case 'wait':
       prompt = f.nibble
-        ? 'Phao đang rung…'
+        ? 'Phao đang rung… chuẩn bị giật!'
         : input.touch
-          ? 'Chờ cá cắn câu'
-          : 'Chờ cá cắn câu　·　Chuột phải thu dây';
+          ? 'Chạm LẮC CẦN để cá cắn nhanh hơn'
+          : 'Nhấn chuột trái / Space để Lắc cần　·　Chuột phải thu dây';
       break;
     case 'bite':
-      prompt = iconHTML(ICONS.fish) + (input.touch ? 'Cá cắn câu! Nhấn Kéo' : 'Cá cắn câu! Nhấn chuột trái');
+      prompt = iconHTML(ICONS.fish) + (input.touch ? 'Cá cắn câu! Nhấn Kéo' : 'Cá cắn câu! Nhấn chuột trái / Space');
       break;
     case 'fight':
       prompt =
-        (f.tension > 0.79
-          ? input.touch
-            ? 'Nhả ngay!'
-            : 'Thả chuột!'
-          : f.tension < 0.25
-            ? 'Kéo ngay!'
-            : 'Giữ kéo · Thả giảm lực') + `　${f.remaining.toFixed(1)} m`;
+        (f.onTarget
+          ? 'Đang bám cá! Giữ khung trên cá'
+          : f.fishPos > f.barPos + f.barWidth * 0.5
+            ? input.touch
+              ? 'Giữ Kéo để sang phải →'
+              : 'Giữ chuột trái để sang phải →'
+            : input.touch
+              ? '← Nhả Kéo để trượt trái'
+              : '← Nhả chuột để trượt trái') + `　${Math.round(f.progress * 100)}%`;
       break;
     case 'retrieve':
       prompt = 'Đang thu dây';
       break;
   }
 
+  // Stage 1: PERFECT! floating feedback badge
+  const castFb = hud.querySelector('.cast-feedback');
+  if (castFb) {
+    const showPerf = f.perfectFlash > 0 && (f.phase === 'fly' || f.phase === 'wait');
+    castFb.classList.toggle('show', showPerf);
+    if (showPerf && !castFb.textContent) castFb.textContent = 'PERFECT!';
+  }
+
+  // Stage 2: Floating SHAKE button during wait
+  const shakeLayer = hud.querySelector('.shake-layer');
+  if (shakeLayer) {
+    if (f.phase === 'wait' && !f.nibble) {
+      let btn = shakeLayer.querySelector('.shake-btn');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'shake-btn';
+        btn.dataset.control = 'shake';
+        btn.innerHTML = '<span>SHAKE</span><small>Lắc cần</small>';
+        btn.addEventListener('mousedown', (ev) => {
+          ev.stopPropagation();
+          fishing.shake();
+        });
+        shakeLayer.appendChild(btn);
+      }
+      const posKey = `${f.shakePos.x.toFixed(1)},${f.shakePos.y.toFixed(1)}`;
+      if (btn.dataset.pos !== posKey) {
+        btn.dataset.pos = posKey;
+        btn.style.left = f.shakePos.x + '%';
+        btn.style.top = f.shakePos.y + '%';
+        btn.classList.remove('pop');
+        void btn.offsetWidth;
+        btn.classList.add('pop');
+      }
+    } else {
+      const btn = shakeLayer.querySelector('.shake-btn');
+      if (btn) btn.remove();
+    }
+  }
+
   const hint = uiRoot.querySelector('.hint');
-  if (f.phase === 'fight' || f.phase === 'charge') {
-    const mode = f.phase === 'fight' ? 'tension' : 'charge';
-    if (hint.dataset.bar !== mode) {
+  if (f.phase === 'charge') {
+    if (hint.dataset.bar !== 'cast') {
       hint.dataset.v = 'bar';
-      hint.dataset.bar = mode;
-      hint.innerHTML = `<div class="prompt"></div><div class="bar ${mode}"><i></i></div>`;
+      hint.dataset.bar = 'cast';
+      hint.innerHTML =
+        '<div class="prompt"></div><div class="cast-bar"><div class="cast-sweet"></div><i class="cast-cursor"></i></div>';
     }
     const promptEl = hint.firstElementChild;
     if (promptEl.textContent !== prompt) promptEl.textContent = prompt;
-    promptEl.classList.toggle('urgent', f.phase === 'fight' && f.danger > 0);
-    const barFill = hint.querySelector('i');
-    if (mode === 'charge') barFill.style.width = f.power * 100 + '%';
-    else barFill.style.left = f.tension * 100 + '%';
+    promptEl.classList.toggle('perfect-text', f.castZone === 'perfect');
+    const cursor = hint.querySelector('.cast-cursor');
+    cursor.style.left = f.castCursor * 100 + '%';
+    cursor.classList.toggle('on-green', f.castZone === 'perfect');
+  } else if (f.phase === 'fight') {
+    if (hint.dataset.bar !== 'reel') {
+      hint.dataset.v = 'bar';
+      hint.dataset.bar = 'reel';
+      hint.innerHTML = `<div class="prompt"></div><div class="reel-game"><div class="reel-track"><div class="catch-bar"></div><div class="fish-marker">${iconHTML(
+        ICONS.fish
+      )}</div></div><div class="progress-track"><div class="progress-fill"></div></div></div>`;
+    }
+    const promptEl = hint.firstElementChild;
+    if (promptEl.textContent !== prompt) promptEl.textContent = prompt;
+    promptEl.classList.toggle('urgent', !f.onTarget && f.progress < 0.35);
+
+    const catchBar = hint.querySelector('.catch-bar');
+    catchBar.style.left = f.barPos * 100 + '%';
+    catchBar.style.width = f.barWidth * 100 + '%';
+    catchBar.classList.toggle('locked', f.onTarget);
+
+    const fishMarker = hint.querySelector('.fish-marker');
+    fishMarker.style.left = f.fishPos * 100 + '%';
+    fishMarker.style.transform = `translate(-50%, -50%) rotate(${f.fishTilt.toFixed(1)}deg)`;
+    fishMarker.classList.toggle('locked', f.onTarget);
+
+    const progressFill = hint.querySelector('.progress-fill');
+    progressFill.style.width = f.progress * 100 + '%';
+    progressFill.classList.toggle('low', f.progress < 0.22);
   } else {
     hint.dataset.bar = '';
     setHtmlIfChanged('.hint', prompt ? `<div class="prompt ${f.phase === 'bite' ? 'urgent' : ''}">${prompt}</div>` : '');

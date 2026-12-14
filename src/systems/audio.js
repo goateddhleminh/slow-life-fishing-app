@@ -126,6 +126,15 @@ export function playSfx(name, intensity = 1) {
       playTone(720, 5500, 0.26, 0.72, 0, true);
       playTone(2400, 420, 0.03, 0.56);
       break;
+    case 'perfect':
+      playTone(659, 659, 0.075, 0.32, 0);
+      playTone(987, 987, 0.085, 0.46, 0.07);
+      playTone(1318, 1318, 0.07, 0.62, 0.14);
+      break;
+    case 'shake':
+      playTone(1450, 2900, 0.08, 0.14, 0, true);
+      playTone(880, 1240, 0.055, 0.16, 0.02);
+      break;
     case 'water':
       playTone(960, 4100, 0.42, 0.54, 0, true);
       playTone(390, 97, 0.12, 0.24);
@@ -209,7 +218,7 @@ export function updateAmbientAudio(dt, indoors, bankDist, atmosphere, fishing) {
   if (Math.random() < dt * 18 * rain) {
     playTone(indoors ? 930 : 3700, 640, 0.046, 0.109, 0, true, 'weather');
   }
-  if ((reelClickTimer -= dt) < 0 && (fishing.phase === 'retrieve' || (fishing.phase === 'fight' && fishing.held))) {
+  if ((reelClickTimer -= dt) < 0 && (fishing.phase === 'retrieve' || (fishing.phase === 'fight' && fishing.onTarget))) {
     reelClickTimer = 0.071;
     playTone(1160, 590, 0.04, 0.06);
     playTone(3600, 1000, 0.09, 0.06, 0, true);

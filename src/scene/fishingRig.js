@@ -310,18 +310,24 @@ export function updateFishingRig(dt, active, showRod, walkBob) {
     active && ['fly', 'wait', 'bite', 'fight', 'retrieve'].includes(phase);
 
   const castSwing =
-    phase === 'charge' ? f.power : phase === 'fly' ? Math.max(-0.2, 1 - f.age * 7) * clamp(1 - f.age) : 0;
+    phase === 'charge'
+      ? f.power
+      : phase === 'fly'
+        ? Math.max(-0.2, 1 - f.age * 7) * clamp(1 - f.age)
+        : phase === 'wait'
+          ? f.shakeKick * 0.42
+          : 0;
   const tension = phase === 'fight' ? f.tension : 0;
-  bendAmount += (tension * 1.06 + Math.max(0, -castSwing) * 2 - bendAmount) * clamp(dt * 8);
+  bendAmount += (tension * 1.06 + Math.max(0, -castSwing) * 2 + f.shakeKick * 0.35 - bendAmount) * clamp(dt * 8);
 
-  rodGroup.position.set(0.255, -0.222 + Math.sin(t * 1.63) * 0.004 + walkBob, -0.448);
+  rodGroup.position.set(0.255, -0.222 + Math.sin(t * 1.63) * 0.004 + walkBob + f.shakeKick * 0.025, -0.448);
   rodGroup.rotation.set(
     0.096 + castSwing * 0.86 + tension * 0.32 + Math.sin(t * 1.76) * 0.01,
     0.008 + castSwing * 0.18,
     0.11,
     'YXZ'
   );
-  if ((phase === 'fight' && f.held) || phase === 'retrieve') {
+  if ((phase === 'fight' && f.onTarget) || phase === 'retrieve') {
     reelSpool.rotation.x += dt * 13;
   }
 
@@ -356,6 +362,7 @@ export function updateFishingRig(dt, active, showRod, walkBob) {
     bobberPos.y =
       (0.011 + 0.017 * atmosphere.wind) * Math.sin(t * 3.5) +
       0.016 * atmosphere.rain * Math.sin(t * 9) +
+      f.shakeKick * 0.14 +
       (f.nibble ? 0.057 * Math.sin(t * 23) : 0) -
       (phase === 'bite' ? clamp(f.age * 5) * 0.39 : 0);
     bobberPos.x += 0.033 * atmosphere.windX * Math.sin(t * 1.2);

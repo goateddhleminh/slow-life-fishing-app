@@ -26,8 +26,9 @@ Open the web app in a modern desktop or mobile browser and select **Chơi mới*
 
 - Move with `W` `A` `S` `D`, hold `Shift` to jog, and press `Space` to jump
 - Look around with the mouse, press `E` to interact (chair, boat, cabin door, lights, bed, campfire, coffee, or petting May)
-- Hold left-click near the shore, on the dock, or in the boat to charge a cast and release to throw
-- Click when the bobber dips to hook the fish, then hold and release left-click to keep line tension in the safe zone
+- Hold left-click near the shore, on the dock, or in the boat and release on the green timing zone for a `PERFECT!` cast
+- Press left-click, `Space`, or tap the floating **SHAKE** button while waiting to make fish bite faster
+- Click when the bobber dips to hook the fish, then hold and release left-click (or `Space`) to slide the catch bar over the wriggling fish until the green progress meter fills up
 - Press `Tab` for the fish journal and gear, `H` to toggle the HUD, and `Esc` to pause or open Photo and Zen modes
 
 ## ⬇️ Installation
